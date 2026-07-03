@@ -108,6 +108,7 @@ GameObject:
   - component: {fileID: 688669721700145255}
   - component: {fileID: 2864274774290767162}
   - component: {fileID: 6413636997064802113}
+  - component: {fileID: 6419334132636004679}
   m_Layer: 6
   m_Name: Rig
   m_TagString: Untagged
@@ -421,6 +422,19 @@ MonoBehaviour:
   swaySmooth: 6
   idleSwayAmount: 0.01
   idleSwaySpeed: 1.2
+--- !u!114 &6419334132636004679
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 379267580967055709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 503fe7b6eca0c3544b86bcae2c53e998, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  initialReportDelay: 1.5
 --- !u!1 &601599152512134417
 GameObject:
   m_ObjectHideFlags: 0
@@ -4130,7 +4144,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7858542105495010799}
   - component: {fileID: 7858542105495010796}
-  - component: {fileID: 7858542105495010797}
   - component: {fileID: 7858542105495010798}
   - component: {fileID: 7858542105495010795}
   m_Layer: 0
@@ -4199,14 +4212,6 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!81 &7858542105495010797
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7858542105495010794}
-  m_Enabled: 1
 --- !u!114 &7858542105495010798
 MonoBehaviour:
   m_ObjectHideFlags: 0

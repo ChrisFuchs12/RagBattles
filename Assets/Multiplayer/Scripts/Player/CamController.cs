@@ -47,6 +47,6 @@ public class CamController : NetworkBehaviour
         root.rotation = Quaternion.Euler(rotationY, rotationX, 0f);
 
         if (stomachJoint != null)
-            stomachJoint.targetRotation = Quaternion.Euler(rotationY + stomachOffset, 0f, 0f);
+            stomachJoint.targetRotation = Quaternion.Euler(-rotationY + -stomachOffset, 0f, 0f);
     }
 }

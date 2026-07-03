@@ -43,8 +43,9 @@ public class RelayTest : MonoBehaviour
 
     // ── Inspector: scene + config ─────────────────────────────────────────────
     [Header("Scene Settings")]
-    [SerializeField] private string gameSceneName  = "GameScene";
-    [SerializeField] private string menuSceneName  = "MenuScene";
+    [SerializeField] private string gameSceneName   = "GameScene";   // waiting lobby
+    [SerializeField] private string menuSceneName   = "MenuScene";
+    [SerializeField] private string desertSceneName = "Desert";      // actual game
 
     [Header("Server Browser Settings")]
     [SerializeField] private int   maxPlayers             = 10;
@@ -53,7 +54,7 @@ public class RelayTest : MonoBehaviour
     // ── Lobby constants ───────────────────────────────────────────────────────
     private const string KEY_JOIN_CODE = "joinCode";
 
-    // ── Singleton so GameSceneUI can call LeaveAsync ──────────────────────────
+    // ── Singleton so GameSceneUI can call LeaveAsync / StartGameAsync ─────────
     public static RelayTest Instance { get; private set; }
 
     // ── Private state ─────────────────────────────────────────────────────────
@@ -67,7 +68,6 @@ public class RelayTest : MonoBehaviour
     // ─────────────────────────────────────────────────────────────────────────
     private void Awake()
     {
-        // Singleton setup — NetworkManagerBootstrapper keeps this alive across scenes
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -92,9 +92,6 @@ public class RelayTest : MonoBehaviour
         HandleServerListRefresh();
     }
 
-    // NOTE: lobby cleanup is now handled explicitly in LeaveAsync so the host
-    // can await it properly before shutting Netcode down.
-
     // ─────────────────────────────────────────────────────────────────────────
     //  Panel switching
     // ─────────────────────────────────────────────────────────────────────────
@@ -111,7 +108,30 @@ public class RelayTest : MonoBehaviour
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    //  Public leave method — called by GameSceneUI.LeaveButton
+    //  Public: host calls this from the Play button in the waiting lobby.
+    //  Only the host can call it — clients have no Play button shown.
+    //  Loads the Desert scene for every connected player simultaneously.
+    // ─────────────────────────────────────────────────────────────────────────
+    public void StartGameAsync()
+    {
+        if (!networkManager.IsHost)
+        {
+            Debug.LogWarning("RelayTest: StartGameAsync called on a non-host client — ignored.");
+            return;
+        }
+
+        try
+        {
+            networkManager.SceneManager.LoadScene(desertSceneName, LoadSceneMode.Single);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"RelayTest: Failed to load Desert scene: {ex.Message}");
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Public: leave from either the waiting lobby or the game
     // ─────────────────────────────────────────────────────────────────────────
     public async void LeaveAsync()
     {
@@ -121,7 +141,6 @@ public class RelayTest : MonoBehaviour
 
             if (isHost)
             {
-                // Delete lobby so it disappears from the browser for everyone
                 if (_hostedLobby != null)
                 {
                     try   { await LobbyService.Instance.DeleteLobbyAsync(_hostedLobby.Id); }
@@ -142,13 +161,10 @@ public class RelayTest : MonoBehaviour
         }
         finally
         {
-            // Reset state
             _joiningOrHosting = false;
 
-            // Shutdown needs a frame to complete before loading a new scene
-            await System.Threading.Tasks.Task.Delay(100);
+            await Task.Delay(100);
 
-            // Return to menu scene and reset UI
             SceneManager.LoadScene(menuSceneName);
             ShowLobbyPanel();
             UnlockUI();
@@ -325,6 +341,7 @@ public class RelayTest : MonoBehaviour
             codeText.text = "Code: " + joinCode;
             ShowConnectedPanel();
 
+            // Load the waiting lobby scene for all connected players
             networkManager.SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
         }
         catch (Exception ex)
