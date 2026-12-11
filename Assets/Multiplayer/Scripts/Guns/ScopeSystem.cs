@@ -178,7 +178,7 @@ public class ScopeSystem : NetworkBehaviour
         HandleCameraTransition();
         HandleGunSway();
 
-        if (_isScoped && !_transitioning && Input.GetKeyDown(KeyCode.Mouse0))
+        if (_isScoped && !_transitioning && Input.GetKeyDown(KeyCode.E))
             FireRaycast();
     }
 

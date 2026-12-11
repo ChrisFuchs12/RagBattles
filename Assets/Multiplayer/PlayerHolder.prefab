@@ -434,7 +434,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 503fe7b6eca0c3544b86bcae2c53e998, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  desertSceneName: Desert
   initialReportDelay: 1.5
+  minMoveDistanceToRecheck: 5
+  rayStartHeight: 1000
+  maxRayDistance: 5000
+  groundTimeout: 15
+  excludeLayersFromGroundRay:
+  - LocalPlayer
+  - RemotePlayer
+  - GunLayer
 --- !u!1 &601599152512134417
 GameObject:
   m_ObjectHideFlags: 0
