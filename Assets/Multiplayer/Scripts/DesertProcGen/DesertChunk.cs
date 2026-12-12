@@ -243,6 +243,9 @@ public class DesertChunk
     // ─────────────────────────────────────────────────────────────────────
     //  ROCK SCATTER — placed via the same analytic height function used to
     //  build the mesh, so there's no dependency on collider baking timing.
+    //  Rotation and scale are applied on top of each prefab's own values,
+    //  so imported models (e.g. trees with a baked X = -90 root rotation)
+    //  stay upright.
     // ─────────────────────────────────────────────────────────────────────
     private void ScatterRocks(Vector2Int coord, DesertChunkSettings s)
     {
@@ -265,13 +268,18 @@ public class DesertChunk
             GameObject prefab = s.rockPrefabs[Random.Range(0, s.rockPrefabs.Length)];
             if (prefab == null) continue;
 
+            // Random yaw applied ON TOP of the prefab's own rotation
+            Quaternion yaw = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            Quaternion rotation = yaw * prefab.transform.rotation;
+
             GameObject rock = Object.Instantiate(
                 prefab,
                 new Vector3(worldX, worldY, worldZ),
-                Quaternion.Euler(0f, Random.Range(0f, 360f), 0f),
+                rotation,
                 rockParent.transform);
 
-            rock.transform.localScale = Vector3.one * Random.Range(s.minRockScale, s.maxRockScale);
+            // Multiply the prefab's own scale instead of overwriting it
+            rock.transform.localScale = prefab.transform.localScale * Random.Range(s.minRockScale, s.maxRockScale);
         }
 
         Random.state = prevState;

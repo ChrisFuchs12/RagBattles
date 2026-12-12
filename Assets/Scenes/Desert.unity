@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.18028356, g: 0.2257137, b: 0.3069222, a: 1}
+  m_IndirectSpecularColor: {r: 0.18028378, g: 0.22571412, b: 0.30692285, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -200,7 +200,13 @@ MonoBehaviour:
   amplitude: 10
   textureTiling: 40
   rockPrefabs:
-  - {fileID: 0}
+  - {fileID: 4670301066894595151, guid: adb8f80b9b7ac41848667b12fcdc5edc, type: 3}
+  - {fileID: 4476496687452353597, guid: 0813562bc85ed4a7d9443d76d570d711, type: 3}
+  - {fileID: 5530120597931144518, guid: ddd08a8eb8a9249969eeb0da1ec6384c, type: 3}
+  - {fileID: 9213504859666249374, guid: 263eb812c27184c59a6aa65da740cfd5, type: 3}
+  - {fileID: 5031244572048246920, guid: 23760f3d2c83d44ee83d757e74d8b3a9, type: 3}
+  - {fileID: 3796896010393883342, guid: 81a562eb67ffa4bb3b35403870058413, type: 3}
+  - {fileID: 4618788632356086768, guid: a880e668e0b5541608d6ac0af2f9a239, type: 3}
   rocksPerChunk: 12
   minRockScale: 0.4
   maxRockScale: 2.5
