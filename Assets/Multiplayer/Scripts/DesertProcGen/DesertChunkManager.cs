@@ -24,11 +24,34 @@ public class DesertChunkManager : NetworkBehaviour
     [SerializeField] private float amplitude      = 35f;
     [SerializeField] private float textureTiling  = 40f;
 
-    [Header("Rock Scatter")]
+    [Header("Object Scatter (trees / bushes / rocks)")]
     [SerializeField] private GameObject[] rockPrefabs;
-    [SerializeField] private int   rocksPerChunk  = 12;
-    [SerializeField] private float minRockScale   = 0.4f;
-    [SerializeField] private float maxRockScale   = 2.5f;
+    [Tooltip("Number of placement ATTEMPTS per chunk. Not all are kept — the " +
+             "forest density map rejects many of them in open areas. Raise " +
+             "this (e.g. 150-400) for thicker forests.")]
+    [SerializeField] private int   rocksPerChunk  = 200;
+    [SerializeField] private float minRockScale   = 0.8f;
+    [SerializeField] private float maxRockScale   = 1.4f;
+
+    [Header("Forest Density")]
+    [Tooltip("World units per forest-noise cycle. Bigger = larger forests and " +
+             "larger clearings between them.")]
+    [SerializeField] private float forestScale = 150f;
+
+    [Tooltip("Noise value where forest begins. Higher = fewer, smaller forests. " +
+             "Lower = more of the world is forest.")]
+    [SerializeField, Range(0f, 1f)] private float forestThreshold = 0.5f;
+
+    [Tooltip("How gradually density fades at forest edges. Small = hard edges, " +
+             "larger = a soft, sparse fringe of trees and bushes.")]
+    [SerializeField, Range(0.01f, 0.5f)] private float forestEdgeSoftness = 0.12f;
+
+    [Tooltip("Chance (0-1) to keep a placement attempt in open ground outside " +
+             "forests. 0 = completely bare clearings, 0.05 = a few lone trees.")]
+    [SerializeField, Range(0f, 1f)] private float outsideForestDensity = 0.05f;
+
+    [Tooltip("Minimum distance between objects within the same chunk.")]
+    [SerializeField] private float minSpacing = 3f;
 
     [Header("Material")]
     [SerializeField] private Material sandMaterial;
@@ -278,9 +301,27 @@ public class DesertChunkManager : NetworkBehaviour
             rocksPerChunk  = rocksPerChunk,
             minRockScale   = minRockScale,
             maxRockScale   = maxRockScale,
+
+            forestScale          = Mathf.Max(1f, forestScale),
+            forestThreshold      = Mathf.Clamp01(forestThreshold),
+            forestEdgeSoftness   = Mathf.Clamp(forestEdgeSoftness, 0.01f, 0.5f),
+            outsideForestDensity = Mathf.Clamp01(outsideForestDensity),
+            minSpacing           = Mathf.Max(0f, minSpacing),
+
             sandMaterial   = sandMaterial,
             seed           = seed
         };
+    }
+
+    // Analytic ground height at any world XZ — used as a fall-through safety net.
+    private DesertChunkSettings _heightSettings;
+
+    public float GetGroundHeight(float worldX, float worldZ)
+    {
+        if (_heightSettings == null)
+            _heightSettings = BuildSettings(Vector2Int.zero);
+
+        return DesertChunk.GetHeight(worldX, worldZ, _heightSettings);
     }
 
     public Vector2Int WorldToChunkCoord(Vector3 worldPos)

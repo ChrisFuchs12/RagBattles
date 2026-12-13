@@ -21,6 +21,11 @@ public class DesertPlayerChunkReporter : NetworkBehaviour
     [SerializeField] private float    groundTimeout   = 15f;
     [SerializeField] private string[] excludeLayersFromGroundRay = { "LocalPlayer", "RemotePlayer", "GunLayer" };
 
+    [Header("Fall-Through Protection")]
+    [Tooltip("If the player ends up this many units below the terrain surface, " +
+             "they are teleported back on top of it.")]
+    [SerializeField] private float fallThroughMargin = 3f;
+
     private DesertChunkManager _manager;
     private Vector2Int         _lastReportedChunk = new Vector2Int(int.MaxValue, int.MaxValue);
     private Vector3             _lastCheckedPosition;
@@ -42,6 +47,8 @@ public class DesertPlayerChunkReporter : NetworkBehaviour
         _rb = GetComponent<Rigidbody>();
         if (_rb == null)
             Debug.LogWarning("[DesertPlayerChunkReporter] No Rigidbody found — player won't be frozen while terrain generates.");
+        else
+            _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
         if (!_sceneListenerRegistered)
         {
@@ -160,6 +167,8 @@ public class DesertPlayerChunkReporter : NetworkBehaviour
     {
         if (!IsOwner || !_ready || _manager == null) return;
 
+        CheckFellThroughGround();
+
         // Hysteresis: skip the coordinate check entirely unless the player has
         // moved a meaningful distance. This is what stops physics jitter at a
         // chunk boundary from spamming generate/destroy.
@@ -174,6 +183,34 @@ public class DesertPlayerChunkReporter : NetworkBehaviour
         _lastReportedChunk = current;
         Debug.Log($"[DesertPlayerChunkReporter] Chunk changed — reporting {current}");
         _manager.ReportPlayerChunkServerRpc(current);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Safety net: if the player ever ends up below the terrain surface
+    //  (fast movement tunnelling through the thin mesh collider, or a
+    //  collider that hasn't finished baking), put them back on top of it.
+    //  Terrain height is an exact function of world XZ, so no raycast is
+    //  needed.
+    // ─────────────────────────────────────────────────────────────────────────
+    private void CheckFellThroughGround()
+    {
+        if (_rb != null && _rb.isKinematic) return; // frozen during setup
+
+        Vector3 p = transform.position;
+        float groundY = _manager.GetGroundHeight(p.x, p.z);
+
+        if (p.y < groundY - fallThroughMargin)
+        {
+            Debug.LogWarning($"[DesertPlayerChunkReporter] Fell through terrain (y={p.y:F1}, ground={groundY:F1}) — rescuing.");
+
+            transform.position = new Vector3(p.x, groundY + 2f, p.z);
+
+            if (_rb != null)
+            {
+                _rb.velocity        = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+            }
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────

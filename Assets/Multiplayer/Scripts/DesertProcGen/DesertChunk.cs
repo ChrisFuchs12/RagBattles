@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.Rendering;
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -23,17 +24,24 @@ public class DesertChunkSettings
     public float         offsetX;          // world-seed noise offset (shared by all chunks)
     public float         offsetZ;
 
-    public GameObject[]  rockPrefabs;
-    public int           rocksPerChunk;
+    public GameObject[]  rockPrefabs;      // trees / bushes / rocks to scatter
+    public int           rocksPerChunk;    // number of placement ATTEMPTS per chunk
     public float         minRockScale;
     public float         maxRockScale;
+
+    // ── Forest density ──────────────────────────────────────────────────
+    public float         forestScale;           // world units per forest-noise cycle (bigger = bigger forests)
+    public float         forestThreshold;       // 0..1 noise value where forest begins (higher = fewer forests)
+    public float         forestEdgeSoftness;    // 0..0.5 how gradually density fades at forest edges
+    public float         outsideForestDensity;  // 0..1 chance to keep a candidate in open ground
+    public float         minSpacing;            // min distance between objects in the same chunk
 
     public Material       sandMaterial;
     public int             seed;
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-//  A single desert chunk, built as a plain procedural mesh (no Unity
+//  A single chunk, built as a plain procedural mesh (no Unity
 //  Terrain). Height is a pure function of WORLD-space XZ, so:
 //    - adjacent chunks sample the exact same value at a shared border
 //      vertex -> no seams / no popping.
@@ -178,7 +186,7 @@ public class DesertChunk
     //  flickering. Clamping BEFORE Pow/blend, not just after, is what
     //  actually prevents that.
     // ─────────────────────────────────────────────────────────────────────
-    private static float GetHeight(float worldX, float worldZ, DesertChunkSettings s)
+    public static float GetHeight(float worldX, float worldZ, DesertChunkSettings s)
     {
         float duneScale   = Mathf.Max(0.01f, s.duneScale);
         float detailScale = Mathf.Max(0.01f, s.detailScale);
@@ -222,7 +230,7 @@ public class DesertChunk
 
         if (!_hasWarnedMissingMaterial)
         {
-            Debug.LogWarning("[DesertChunk] No sand material assigned on DesertChunkManager — " +
+            Debug.LogWarning("[DesertChunk] No ground material assigned on DesertChunkManager — " +
                               "using a generated fallback so chunks don't render with a missing shader. " +
                               "Assign one in the Inspector for proper visuals.");
             _hasWarnedMissingMaterial = true;
@@ -241,11 +249,41 @@ public class DesertChunk
     }
 
     // ─────────────────────────────────────────────────────────────────────
-    //  ROCK SCATTER — placed via the same analytic height function used to
-    //  build the mesh, so there's no dependency on collider baking timing.
-    //  Rotation and scale are applied on top of each prefab's own values,
-    //  so imported models (e.g. trees with a baked X = -90 root rotation)
-    //  stay upright.
+    //  FOREST DENSITY — a second, much larger-scale noise field that
+    //  decides where forests are. Returns 0..1 (0 = open ground,
+    //  1 = deep forest). Like the height function it depends only on
+    //  WORLD position, so forests flow seamlessly across chunk borders
+    //  and every client computes the identical result.
+    // ─────────────────────────────────────────────────────────────────────
+    private static float GetForestDensity(float worldX, float worldZ, DesertChunkSettings s)
+    {
+        float scale = Mathf.Max(1f, s.forestScale);
+
+        // Big blobs for the overall forest shapes...
+        float n1 = Mathf.Clamp01(Mathf.PerlinNoise(
+            (worldX + s.offsetX + 5000f) / scale,
+            (worldZ + s.offsetZ + 5000f) / scale));
+
+        // ...plus a smaller octave so forest edges are ragged, not smooth blobs.
+        float n2 = Mathf.Clamp01(Mathf.PerlinNoise(
+            (worldX + s.offsetX + 9000f) / (scale * 0.35f),
+            (worldZ + s.offsetZ + 9000f) / (scale * 0.35f)));
+
+        float noise = n1 * 0.75f + n2 * 0.25f;
+
+        float soft = Mathf.Clamp(s.forestEdgeSoftness, 0.001f, 0.5f);
+        float t = Mathf.InverseLerp(s.forestThreshold - soft, s.forestThreshold + soft, noise);
+        t = Mathf.Clamp01(t);
+
+        return t * t * (3f - 2f * t); // smoothstep
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    //  SCATTER — placement attempts are accepted or rejected based on the
+    //  forest density at that spot, so objects cluster into forests with
+    //  sparse scatter and clearings in between. Rotation and scale are
+    //  applied on top of each prefab's own values, so imported models
+    //  (e.g. trees with a baked X = -90 root rotation) stay upright.
     // ─────────────────────────────────────────────────────────────────────
     private void ScatterRocks(Vector2Int coord, DesertChunkSettings s)
     {
@@ -256,30 +294,66 @@ public class DesertChunk
         Random.State prevState = Random.state;
         Random.InitState(s.seed + coord.x * 49157 + coord.y * 98317);
 
+        float outside    = Mathf.Clamp01(s.outsideForestDensity);
+        float minSpacing = Mathf.Max(0f, s.minSpacing);
+        float minSpacingSqr = minSpacing * minSpacing;
+
+        var placed = new List<Vector2>();
+
         for (int i = 0; i < s.rocksPerChunk; i++)
         {
-            float localX = Random.Range(0f, s.chunkSize);
-            float localZ = Random.Range(0f, s.chunkSize);
+            // Always consume the same random numbers per attempt so results
+            // stay identical on every client.
+            float localX     = Random.Range(0f, s.chunkSize);
+            float localZ     = Random.Range(0f, s.chunkSize);
+            float acceptRoll = Random.value;
+            int   prefabIdx  = Random.Range(0, s.rockPrefabs.Length);
+            float yawDeg     = Random.Range(0f, 360f);
+            float scaleRoll  = Random.Range(s.minRockScale, s.maxRockScale);
 
             float worldX = _worldOrigin.x + localX;
             float worldZ = _worldOrigin.z + localZ;
-            float worldY = GetHeight(worldX, worldZ, s);
 
-            GameObject prefab = s.rockPrefabs[Random.Range(0, s.rockPrefabs.Length)];
+            // Forest density check: forests keep nearly every attempt,
+            // open ground keeps only a small fraction.
+            float forest  = GetForestDensity(worldX, worldZ, s);
+            float density = Mathf.Lerp(outside, 1f, forest);
+            if (acceptRoll > density) continue;
+
+            // Don't stack objects on top of each other (within this chunk).
+            if (minSpacingSqr > 0f)
+            {
+                bool tooClose = false;
+                Vector2 p = new Vector2(localX, localZ);
+                for (int j = 0; j < placed.Count; j++)
+                {
+                    if ((placed[j] - p).sqrMagnitude < minSpacingSqr)
+                    {
+                        tooClose = true;
+                        break;
+                    }
+                }
+                if (tooClose) continue;
+            }
+
+            GameObject prefab = s.rockPrefabs[prefabIdx];
             if (prefab == null) continue;
 
-            // Random yaw applied ON TOP of the prefab's own rotation
-            Quaternion yaw = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            Quaternion rotation = yaw * prefab.transform.rotation;
+            float worldY = GetHeight(worldX, worldZ, s);
 
-            GameObject rock = Object.Instantiate(
+            // Random yaw applied ON TOP of the prefab's own rotation
+            Quaternion rotation = Quaternion.Euler(0f, yawDeg, 0f) * prefab.transform.rotation;
+
+            GameObject obj = Object.Instantiate(
                 prefab,
                 new Vector3(worldX, worldY, worldZ),
                 rotation,
                 rockParent.transform);
 
             // Multiply the prefab's own scale instead of overwriting it
-            rock.transform.localScale = prefab.transform.localScale * Random.Range(s.minRockScale, s.maxRockScale);
+            obj.transform.localScale = prefab.transform.localScale * scaleRoll;
+
+            placed.Add(new Vector2(localX, localZ));
         }
 
         Random.state = prevState;
