@@ -8,8 +8,19 @@ using UnityEngine.Rendering;
 //  chunk itself re-guards the ones that matter for correctness (division,
 //  Pow bases) since it has no way to know who else might construct one.
 // ─────────────────────────────────────────────────────────────────────────
+[System.Serializable]
+public class SpawnableItem
+{
+    public GameObject prefab;
+    [Tooltip("Average number per chunk. 0.25 = about 1 in every 4 chunks, 3 = three per chunk.")]
+    [Min(0f)] public float spawnRate;
+}
+
 public class DesertChunkSettings
 {
+    public SpawnableItem[] items;
+    public bool isServer;                   // only the host spawns items
+    public HashSet<string> takenItems;      // items already picked up
     public Vector2Int   coord;
     public int          chunkSize;
     public int          meshResolution;   // vertices per side of the chunk mesh
@@ -57,6 +68,7 @@ public class DesertChunk
     private Vector3             _worldOrigin;
 
     private static bool _hasWarnedMissingMaterial;
+    private readonly List<GrabbableItem> _items = new();
 
     public DesertChunk(Vector2Int coord, DesertChunkSettings s)
     {
@@ -65,6 +77,11 @@ public class DesertChunk
 
         _root = new GameObject($"Chunk_{coord.x}_{coord.y}");
         _root.transform.position = _worldOrigin;
+
+        // The player's ground sphere only collides with this layer
+        int groundLayer = LayerMask.NameToLayer("Ground");
+        if (groundLayer >= 0) _root.layer = groundLayer;
+        else Debug.LogError("[DesertChunk] Add a layer called Ground");
 
         Mesh mesh = BuildMesh(_worldOrigin, s);
 
@@ -82,6 +99,9 @@ public class DesertChunk
 
         if (s.rockPrefabs != null && s.rockPrefabs.Length > 0 && s.rocksPerChunk > 0)
             ScatterRocks(coord, s);
+
+        if (s.isServer && s.items != null)
+            ScatterItems(coord, s);
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -96,6 +116,12 @@ public class DesertChunk
 
     public void Destroy()
     {
+        // Remove items nobody has touched. Picked-up ones stay in the world.
+        foreach (GrabbableItem item in _items)
+            if (item != null && item.IsSpawned && !item.Taken && item.NetworkManager.IsServer)
+                item.NetworkObject.Despawn();
+        _items.Clear();
+
         if (_root != null) Object.Destroy(_root);
         _root = null;
     }
@@ -285,6 +311,50 @@ public class DesertChunk
     //  applied on top of each prefab's own values, so imported models
     //  (e.g. trees with a baked X = -90 root rotation) stay upright.
     // ─────────────────────────────────────────────────────────────────────
+    private void ScatterItems(Vector2Int coord, DesertChunkSettings s)
+    {
+        Random.State prevState = Random.state;
+        // Its own seed, so adding items doesn't move the trees and rocks
+        Random.InitState(s.seed + coord.x * 73856 + coord.y * 19349 + 7);
+
+        for (int type = 0; type < s.items.Length; type++)
+        {
+            SpawnableItem item = s.items[type];
+            if (item == null || item.prefab == null) continue;
+
+            // The fraction is the chance of one extra
+            int count = Mathf.FloorToInt(item.spawnRate);
+            if (Random.value < item.spawnRate - count) count++;
+
+            for (int i = 0; i < count; i++)
+            {
+                float worldX = _worldOrigin.x + Random.Range(0f, s.chunkSize);
+                float worldZ = _worldOrigin.z + Random.Range(0f, s.chunkSize);
+                Vector3 position = new Vector3(worldX, GetHeight(worldX, worldZ, s) + 1f, worldZ);
+                Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f)
+                                      * item.prefab.transform.rotation;
+
+                string id = $"{coord.x},{coord.y},{type},{i}";
+                if (s.takenItems.Contains(id)) continue;
+
+                if (item.prefab.GetComponent<GrabbableItem>() == null)
+                {
+                    Debug.LogError($"[DesertChunk] {item.prefab.name} needs a GrabbableItem");
+                    continue;
+                }
+
+                // Not parented to the chunk: Netcode restricts re-parenting
+                GameObject obj = Object.Instantiate(item.prefab, position, rotation);
+                GrabbableItem grabbable = obj.GetComponent<GrabbableItem>();
+                grabbable.onFirstGrab = () => s.takenItems.Add(id);
+                grabbable.NetworkObject.Spawn(true);
+                _items.Add(grabbable);
+            }
+        }
+
+        Random.state = prevState;
+    }
+
     private void ScatterRocks(Vector2Int coord, DesertChunkSettings s)
     {
         GameObject rockParent = new GameObject($"Rocks_{coord.x}_{coord.y}");

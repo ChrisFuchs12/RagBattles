@@ -292,10 +292,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08c21eafe4ab66f488d182287034edc4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  speed: 250
-  strafeSpeed: 600
-  maxSpeed: 1000
-  jumpForce: 0
+  moveSpeed: 10
+  acceleration: 50
+  airControl: 0.3
+  jumpSpeed: 5
+  ragdollRoot: {fileID: 4727802106449438760}
+  groundSphere: {fileID: 7699883364357126710}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 1024
+  groundCheckMargin: 0.08
 --- !u!143 &379267580967055715
 CharacterController:
   m_ObjectHideFlags: 0
@@ -445,6 +451,7 @@ MonoBehaviour:
   - LocalPlayer
   - RemotePlayer
   - GunLayer
+  - PlayerBall
   fallThroughMargin: 3
 --- !u!1 &601599152512134417
 GameObject:
@@ -938,6 +945,7 @@ GameObject:
   - component: {fileID: 2313694067247590746}
   - component: {fileID: 1935460146590478624}
   - component: {fileID: 8353671938576171219}
+  - component: {fileID: 3336781260365295976}
   m_Layer: 6
   m_Name: mixamorig:LeftLeg
   m_TagString: Legs
@@ -983,7 +991,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2313694067247590743}
   serializedVersion: 2
-  m_Mass: 5.625
+  m_Mass: 1.5
   m_Drag: 0
   m_AngularDrag: 0.05
   m_UseGravity: 1
@@ -1143,6 +1151,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6c0be61502bb534f922ebb746851216, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &3336781260365295976
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2313694067247590743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f00c899cf53238e47b164940ba72ff14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &2432905567067448698
 GameObject:
   m_ObjectHideFlags: 0
@@ -1203,7 +1223,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2432905567067448698}
   serializedVersion: 2
-  m_Mass: 5.625
+  m_Mass: 1.5
   m_Drag: 0
   m_AngularDrag: 0.05
   m_UseGravity: 1
@@ -1375,7 +1395,7 @@ GameObject:
   - component: {fileID: 3322885970108542773}
   - component: {fileID: 1297121557723431384}
   - component: {fileID: 7699883364357126710}
-  m_Layer: 6
+  m_Layer: 9
   m_Name: Sphere
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1412,7 +1432,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2439025153432677780}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -1937,6 +1957,7 @@ GameObject:
   - component: {fileID: 4362581331916782114}
   - component: {fileID: 8425952569600550468}
   - component: {fileID: 8244900658888735667}
+  - component: {fileID: 6144291230270086223}
   m_Layer: 6
   m_Name: mixamorig:LeftForeArm
   m_TagString: Untagged
@@ -1970,10 +1991,10 @@ CapsuleCollider:
   m_Material: {fileID: 0}
   m_IsTrigger: 0
   m_Enabled: 1
-  m_Radius: 0.10956845
-  m_Height: 0.6223947
+  m_Radius: 0.14719637
+  m_Height: 0.66163534
   m_Direction: 1
-  m_Center: {x: 0.000000011336216, y: 0.23929107, z: 0.008671473}
+  m_Center: {x: 0.002525127, y: 0.25891134, z: 0.008671481}
 --- !u!54 &4362581331916782110
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -2098,7 +2119,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5652d15e63ee0b749994ee13ed16a8c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  rb: {fileID: 4362581331916782110}
   animator: {fileID: 7858542105774195862}
   isLeftOrRight: 0
 --- !u!114 &8425952569600550468
@@ -2144,6 +2164,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6c0be61502bb534f922ebb746851216, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!136 &6144291230270086223
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4362581331916782108}
+  m_Material: {fileID: 0}
+  m_IsTrigger: 1
+  m_Enabled: 1
+  m_Radius: 0.5
+  m_Height: 1
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &4422788131269039179
 GameObject:
   m_ObjectHideFlags: 0
@@ -2388,6 +2422,7 @@ GameObject:
   - component: {fileID: 5063372601105457555}
   - component: {fileID: 8329685274314107325}
   - component: {fileID: 7815141253863427349}
+  - component: {fileID: 574276025813721962}
   m_Layer: 6
   m_Name: mixamorig:RightLeg
   m_TagString: Legs
@@ -2433,7 +2468,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5303357204965900831}
   serializedVersion: 2
-  m_Mass: 5.625
+  m_Mass: 1.5
   m_Drag: 0
   m_AngularDrag: 0.05
   m_UseGravity: 1
@@ -2687,6 +2722,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f6c0be61502bb534f922ebb746851216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &574276025813721962
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5303357204965900831}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f00c899cf53238e47b164940ba72ff14, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &5461143076225152675
@@ -3102,7 +3149,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6876059324888587228}
   serializedVersion: 2
-  m_Mass: 5.625
+  m_Mass: 1.5
   m_Drag: 0
   m_AngularDrag: 0.05
   m_UseGravity: 1
@@ -4690,6 +4737,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   animator: {fileID: 7858542105774195862}
+  idleStateName: idle
 --- !u!1 &7858542105857685993
 GameObject:
   m_ObjectHideFlags: 0
@@ -6190,7 +6238,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5652d15e63ee0b749994ee13ed16a8c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  rb: {fileID: 3014372353230526977}
   animator: {fileID: 7858542105774195862}
   isLeftOrRight: 1
 --- !u!114 &4374050233514625278

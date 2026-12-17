@@ -33,6 +33,9 @@ public class DesertChunkManager : NetworkBehaviour
     [SerializeField] private float minRockScale   = 0.8f;
     [SerializeField] private float maxRockScale   = 1.4f;
 
+    [Header("Items")]
+    [SerializeField] private SpawnableItem[] items;
+
     [Header("Forest Density")]
     [Tooltip("World units per forest-noise cycle. Bigger = larger forests and " +
              "larger clearings between them.")]
@@ -66,6 +69,7 @@ public class DesertChunkManager : NetworkBehaviour
     [SerializeField] private float chunkDestroyGracePeriod = 3f;
 
     // Server-only state
+    private readonly HashSet<string>          _takenItems      = new();
     private Dictionary<Vector2Int, int>       _chunkRefCount   = new();
     private Dictionary<Vector2Int, Coroutine> _pendingDestroys = new();
     private Dictionary<ulong, Vector2Int>     _playerChunks    = new();
@@ -298,6 +302,9 @@ public class DesertChunkManager : NetworkBehaviour
             offsetX        = _worldOffsetX,
             offsetZ        = _worldOffsetZ,
             rockPrefabs    = rockPrefabs,
+            items          = items,
+            isServer       = IsServer,
+            takenItems     = _takenItems,
             rocksPerChunk  = rocksPerChunk,
             minRockScale   = minRockScale,
             maxRockScale   = maxRockScale,

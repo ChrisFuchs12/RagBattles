@@ -210,6 +210,9 @@ MonoBehaviour:
   rocksPerChunk: 200
   minRockScale: 0.8
   maxRockScale: 1.4
+  items:
+  - prefab: {fileID: 4628233745469679370, guid: e6c66c67d421d2b44af5afc40c4bbe75, type: 3}
+    spawnRate: 2
   forestScale: 150
   forestThreshold: 0.5
   forestEdgeSoftness: 0.12

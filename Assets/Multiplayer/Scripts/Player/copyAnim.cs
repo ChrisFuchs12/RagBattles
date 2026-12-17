@@ -11,12 +11,12 @@ public class copyAnim : MonoBehaviour
     void Start()
     {
         joint = GetComponent<ConfigurableJoint>();
-        startingRotation = transform.rotation;
+        startingRotation = transform.localRotation;
     }
 
 
-    void Update()
+    void FixedUpdate()
     {
-        joint.SetTargetRotationLocal(target.rotation, startingRotation);
+        joint.SetTargetRotationLocal(target.localRotation, startingRotation);
     }
 }
