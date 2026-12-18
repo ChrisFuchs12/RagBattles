@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 2164308679973718706}
   - component: {fileID: 1461629982325252994}
   - component: {fileID: 8882941734079845729}
-  - component: {fileID: 1376671018619121580}
   m_Layer: 0
   m_Name: bush.005
   m_TagString: Untagged
@@ -84,17 +83,3 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &1376671018619121580
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4618788632356086768}
-  m_Material: {fileID: 0}
-  m_IsTrigger: 0
-  m_Enabled: 1
-  serializedVersion: 4
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -7751685306076077234, guid: 86bb576ee8fe249ceb9a077f90a136a8, type: 3}
